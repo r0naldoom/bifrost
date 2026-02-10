@@ -21,7 +21,7 @@ COPY --chown=root:root scripts/ ./scripts/
 RUN nix develop --command true
 
 # Copy entrypoint
-COPY --chown=root:root entrypoint-nix.sh /opt/bifrost/entrypoint.sh
+COPY --chown=root:root containers/entrypoint-nix.sh /opt/bifrost/entrypoint.sh
 RUN chmod +x /opt/bifrost/entrypoint.sh
 
 # Create data directory
