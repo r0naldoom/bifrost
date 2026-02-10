@@ -1,5 +1,9 @@
 # Bifrost
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![NixOS](https://img.shields.io/badge/NixOS-Flake-5277C3?logo=nixos)](https://nixos.org)
+[![MuOnline](https://img.shields.io/badge/MuOnline-0.97k-orange)](https://github.com/kayito/MuEmu-0.97k)
+
 **Declarative MuOnline 0.97k Server on Linux**
 
 Run MuOnline private servers without Windows. Configure once, deploy anywhere.
@@ -181,6 +185,174 @@ nix develop
 # Test servers manually
 cd blueprint/MuServer/ConnectServer
 wine ConnectServer.exe
+```
+
+## FAQ
+
+### Why Linux instead of Windows?
+
+- **Cost** - No Windows Server license needed
+- **Stability** - Linux servers have better uptime
+- **Resources** - Lower memory/CPU footprint
+- **Automation** - Better tooling for DevOps
+
+### Why NixOS?
+
+- **Declarative** - Entire server defined in one file
+- **Reproducible** - Same config = same result, always
+- **Rollback** - Broken update? Revert instantly
+- **Atomic** - Updates either complete fully or not at all
+
+### Does Wine affect performance?
+
+Minimal impact. MuEmu servers are not graphically intensive - they're essentially network services. Wine overhead is negligible for this use case.
+
+### Can I run multiple GameServers?
+
+Yes. Define additional ports in your config:
+
+```nix
+services.bifrost.ports.gameServer = 55901;  # First server
+# Add more via systemd service overrides
+```
+
+### Where do I get MuServer files?
+
+Bifrost provides the infrastructure, not the game files. You need:
+- MuEmu 0.97k executables (kayito fork recommended)
+- Client files configured to connect to your server
+
+### Can I use this with other MuOnline versions?
+
+Currently tested with 0.97k. Other versions may work but are not officially supported. PRs welcome!
+
+### How do I update the server?
+
+```bash
+# Podman
+cd containers && podman-compose pull && podman-compose up -d
+
+# NixOS
+nix flake update
+nixos-rebuild switch --flake .#my-server
+```
+
+## Troubleshooting
+
+### Server won't start
+
+**Check logs:**
+```bash
+# Podman
+podman logs bifrost-servers
+
+# NixOS
+journalctl -u bifrost-dataserver -f
+```
+
+**Common causes:**
+- Database not ready - wait for MariaDB health check
+- Port already in use - check with `ss -tlnp | grep 44405`
+- Missing MuServer files - verify `blueprint/MuServer/` exists
+
+### Database connection failed
+
+```bash
+# Test connection
+mysql -h 127.0.0.1 -u muonline -p MuOnline97
+
+# Check MariaDB status
+systemctl status mysql  # NixOS
+podman logs bifrost-db  # Podman
+```
+
+**Fixes:**
+- Verify password in `.env` or `passwordFile`
+- Ensure MariaDB started before Wine servers
+- Check if schema was initialized (tables exist)
+
+### Wine errors
+
+**"wine: could not load kernel32.dll"**
+```bash
+# Reinitialize Wine prefix
+rm -rf /var/lib/bifrost/.wine
+./scripts/init-wineprefix.sh /var/lib/bifrost/.wine
+```
+
+**DLL not found:**
+```bash
+# Verify DLL overrides
+wine reg query 'HKEY_CURRENT_USER\Software\Wine\DllOverrides'
+```
+
+### Client can't connect
+
+1. **Check firewall:**
+   ```bash
+   # NixOS - should be automatic
+   iptables -L -n | grep 44405
+
+   # Manual open
+   iptables -A INPUT -p tcp --dport 44405 -j ACCEPT
+   ```
+
+2. **Verify server is listening:**
+   ```bash
+   ss -tlnp | grep -E '44405|55901'
+   ```
+
+3. **Check client configuration:**
+   - `Main.exe` must point to server IP
+   - Port must match ConnectServer (44405)
+
+### Container build fails
+
+**"nix develop" hangs:**
+```bash
+# Clear Nix cache
+nix-collect-garbage -d
+
+# Rebuild with verbose
+podman build --no-cache -t bifrost-servers .
+```
+
+**Out of disk space:**
+```bash
+# Clean Podman
+podman system prune -a
+
+# Clean Nix
+nix-collect-garbage -d
+```
+
+### Servers crash on startup
+
+**Check Wine compatibility:**
+```bash
+# Test individual server
+cd blueprint/MuServer/ConnectServer
+WINEDEBUG=+all wine ConnectServer.exe 2>&1 | head -100
+```
+
+**Verify vcrun2015:**
+```bash
+winetricks list-installed | grep vcrun
+# Should show: vcrun2015
+```
+
+### How to reset everything
+
+```bash
+# Podman - nuclear option
+podman-compose down -v
+podman system prune -a
+podman-compose up -d --build
+
+# NixOS
+systemctl stop bifrost.target
+rm -rf /var/lib/bifrost
+nixos-rebuild switch --flake .#my-server
 ```
 
 ## Based On
