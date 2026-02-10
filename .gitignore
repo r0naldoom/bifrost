@@ -1,0 +1,26 @@
+# Nix
+result
+result-*
+.direnv
+
+# Wine
+*.exe
+*.dll
+.wine/
+
+# Server files (downloaded separately)
+MuServer/
+Client/
+Source/
+
+# Secrets
+secrets/
+*.secret
+
+# Logs
+*.log
+logs/
+
+# Database
+*.sql
+*.db
