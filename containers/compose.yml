@@ -21,10 +21,10 @@ services:
       timeout: 5s
       retries: 5
 
-  wine-servers:
+  bifrost:
     build:
-      context: .
-      dockerfile: Containerfile
+      context: ..
+      dockerfile: containers/Containerfile
     container_name: bifrost-servers
     restart: unless-stopped
     depends_on:
@@ -32,25 +32,21 @@ services:
         condition: service_healthy
     environment:
       DB_HOST: mariadb
-      DB_PORT: 3306
+      DB_PORT: "3306"
       DB_NAME: ${DB_NAME:-MuOnline97}
       DB_USER: ${DB_USER:-muonline}
       DB_PASSWORD: ${DB_PASSWORD:-muonline123}
-      DISPLAY: ":99"
+      MUSERVER: /opt/muserver
     volumes:
       - ../blueprint/MuServer:/opt/muserver:ro
-      - server_data:/var/lib/bifrost
+      - bifrost_data:/var/lib/bifrost
     ports:
-      # ConnectServer
       - "44405:44405"
       - "55601:55601/udp"
-      # JoinServer
       - "55990:55990"
-      # DataServer
       - "55980:55980"
-      # GameServer
       - "55901:55901"
 
 volumes:
   mariadb_data:
-  server_data:
+  bifrost_data:

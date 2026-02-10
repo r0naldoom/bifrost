@@ -38,11 +38,13 @@
           mariadb
 
           # Headless display
+          xorg.xorgserver
           xvfb-run
 
           # Tools
           jq
           gnused
+          netcat-gnu
         ];
 
         shellHook = ''
