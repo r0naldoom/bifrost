@@ -1,0 +1,7 @@
+[ConnectServerInfo]
+ConnectServerPortTCP = @csTcpPort@
+ConnectServerPortUDP = @csUdpPort@
+MaxIpConnection = @maxIpConnection@
+
+[Log]
+LOG=1

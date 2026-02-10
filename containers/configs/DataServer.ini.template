@@ -1,0 +1,16 @@
+[DataBaseInfo]
+DataBaseHost=tcp://@dbHost@
+DataBasePort=@dbPort@
+DataBaseUser=@dbUser@
+DataBasePass=@dbPass@
+DataBaseName=@dbName@
+
+[DataServerInfo]
+DS_TCP_Port=@dsPort@
+
+[Syntax]
+EnableSpecialCharacters=1
+
+[Log]
+LOG=1
+LOG_QUERY=0

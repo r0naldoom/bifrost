@@ -1,0 +1,56 @@
+version: "3.8"
+
+services:
+  mariadb:
+    image: docker.io/library/mariadb:11
+    container_name: bifrost-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-bifrost_root}
+      MARIADB_DATABASE: ${DB_NAME:-MuOnline97}
+      MARIADB_USER: ${DB_USER:-muonline}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-muonline123}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ../blueprint/MuServer/MySQL/DB:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  wine-servers:
+    build:
+      context: .
+      dockerfile: Containerfile
+    container_name: bifrost-servers
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-MuOnline97}
+      DB_USER: ${DB_USER:-muonline}
+      DB_PASSWORD: ${DB_PASSWORD:-muonline123}
+      DISPLAY: ":99"
+    volumes:
+      - ../blueprint/MuServer:/opt/muserver:ro
+      - server_data:/var/lib/bifrost
+    ports:
+      # ConnectServer
+      - "44405:44405"
+      - "55601:55601/udp"
+      # JoinServer
+      - "55990:55990"
+      # DataServer
+      - "55980:55980"
+      # GameServer
+      - "55901:55901"
+
+volumes:
+  mariadb_data:
+  server_data:

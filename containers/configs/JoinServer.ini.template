@@ -1,0 +1,23 @@
+[DataBaseInfo]
+DataBaseHost=tcp://@dbHost@
+DataBasePort=@dbPort@
+DataBaseUser=@dbUser@
+DataBasePass=@dbPass@
+DataBaseName=@dbName@
+
+[JoinServerInfo]
+JS_TCP_Port=@jsPort@
+
+ConnectServerAddress=@csAddress@
+ConnectServerUDPPort=@csUdpPort@
+
+[AccountInfo]
+CaseSensitive=1
+; MD5: 0 -> No encryption / 1 -> Webzen encryption / 2 -> Default encryption
+MD5Encryption=0
+GlobalPassword=@globalPassword@
+
+[Log]
+LOG=1
+LOG_ACCOUNT=1
+LOG_QUERY=0

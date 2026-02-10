@@ -1,0 +1,62 @@
+# Bifrost Wine Servers Container
+# Based on Debian for Wine compatibility
+FROM docker.io/library/debian:bookworm-slim
+
+LABEL maintainer="Bifrost MuOnline Server"
+LABEL description="MuEmu 0.97k servers running via Wine"
+
+# Install dependencies
+RUN dpkg --add-architecture i386 && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+        wine \
+        wine32 \
+        wine64 \
+        winetricks \
+        xvfb \
+        cabextract \
+        wget \
+        ca-certificates \
+        procps \
+        gettext-base \
+        netcat-openbsd \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create user for running servers
+RUN useradd -m -s /bin/bash bifrost
+
+# Set up Wine prefix
+ENV WINEPREFIX=/home/bifrost/.wine
+ENV WINEARCH=win32
+ENV WINEDEBUG=-all
+
+USER bifrost
+WORKDIR /home/bifrost
+
+# Initialize Wine prefix and install vcrun2015
+RUN xvfb-run -a winetricks -q vcrun2015 corefonts && \
+    wineserver -k || true
+
+# Configure DLL overrides
+RUN wine reg add 'HKEY_CURRENT_USER\Software\Wine\DllOverrides' /v 'mysqlcppconn-9-vs14' /t REG_SZ /d 'native' /f && \
+    wine reg add 'HKEY_CURRENT_USER\Software\Wine\DllOverrides' /v 'libcrypto-1_1' /t REG_SZ /d 'native' /f && \
+    wine reg add 'HKEY_CURRENT_USER\Software\Wine\DllOverrides' /v 'libssl-1_1' /t REG_SZ /d 'native' /f && \
+    wineserver -k || true
+
+USER root
+
+# Create directories
+RUN mkdir -p /opt/muserver /var/lib/bifrost /opt/bifrost/configs && \
+    chown -R bifrost:bifrost /var/lib/bifrost /opt/bifrost
+
+# Copy entrypoint and config templates
+COPY --chown=bifrost:bifrost entrypoint.sh /opt/bifrost/
+COPY --chown=bifrost:bifrost configs/ /opt/bifrost/configs/
+RUN chmod +x /opt/bifrost/entrypoint.sh
+
+USER bifrost
+WORKDIR /var/lib/bifrost
+
+EXPOSE 44405 55601/udp 55990 55980 55901
+
+ENTRYPOINT ["/opt/bifrost/entrypoint.sh"]
